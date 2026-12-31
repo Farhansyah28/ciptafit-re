@@ -5,7 +5,7 @@ Portal member gym berbasis web (**PWA**) dan Backend-for-Frontend (**BFF**) yang
 > **Pemberitahuan untuk Pemilik `ciptafit.com` / `CIPTAFIT.apk`:**
 > Repository ini dibuat semata-mata untuk eksplorasi teknis, portofolio pembelajaran, dan akses pribadi melalui web/PWA. Tidak ada file binary `CIPTAFIT.apk`, kredensial akun, maupun data pengguna yang dipublikasikan di repository ini.
 >
-> Apabila pihak pemilik resmi **Ciptafit** (`ciptafit.com` / `CIPTAFIT.apk`) berkeberatan, menginginkan penyesuaian, atau meminta **takedown** atas repository ini, silakan hubungi akun GitHub saya di **[github.com/Farhansyah28](https://github.com/Farhansyah28)** atau buka issue di **[Farhansyah28/ciptafit/issues](https://github.com/Farhansyah28/ciptafit/issues)** — repository ini akan segera dihapus atau disesuaikan sesuai permintaan.
+> Apabila pihak pemilik resmi **Ciptafit** (`ciptafit.com` / `CIPTAFIT.apk`) berkeberatan, menginginkan penyesuaian, atau meminta **takedown** atas repository ini, silakan hubungi akun GitHub saya di **[github.com/Farhansyah28](https://github.com/Farhansyah28)** atau buka issue di **[Farhansyah28/ciptafit-re/issues](https://github.com/Farhansyah28/ciptafit-re/issues)** — repository ini akan segera dihapus atau disesuaikan sesuai permintaan.
 
 ---
 
@@ -323,7 +323,7 @@ Berikut komponen dan kontrak integrasi yang dianalisis dari binary Flutter **`CI
 - Repository ini **tidak** menyimpan atau menyebarkan APK asli, database, API key, kredensial akun, maupun data member.
 - Jika pemilik sah **Ciptafit (`ciptafit.com` / `CIPTAFIT.apk`)** menghendaki penghapusan, pembatasan akses, atau **takedown** repository ini (atau bagian tertentu di dalamnya), silakan hubungi langsung via GitHub saya:
   - **Profil GitHub**: [https://github.com/Farhansyah28](https://github.com/Farhansyah28)
-  - **Issues Repository**: [https://github.com/Farhansyah28/ciptafit/issues](https://github.com/Farhansyah28/ciptafit/issues)
+  - **Issues Repository**: [https://github.com/Farhansyah28/ciptafit-re/issues](https://github.com/Farhansyah28/ciptafit-re/issues)
 
 ---
 
