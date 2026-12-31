@@ -1,0 +1,25 @@
+name: Build & Deploy Ciptafit
+
+on:
+  push:
+    branches: [ "main" ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: [self-hosted, homelab, docker]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build -t ciptafit-web:latest .
+
+      - name: Restart container with homelab compose
+        run: docker compose -f /homelab/compose/ciptafit/docker-compose.yml up -d --no-build
+
+      - name: Cleanup dangling images
+        run: docker image prune -f
