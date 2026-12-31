@@ -1,85 +1,73 @@
 # Gym Management System — Web Portal, Check-in Monitor & Telegram Alert
 
-Portal member web (**PWA**) sekaligus Backend-for-Frontend (**BFF**) berbasis **Go** (100% standard library, tanpa dependency eksternal) dan **Vanilla JS** dengan tema **Modern Pixel-Art Maroon**, dilengkapi panel **Monitoring Check-in Gym** live di halaman Check-in serta worker **Bot Alert Telegram** real-time (polling 1 detik).
+Portal member gym berbasis web (**PWA**) dan Backend-for-Frontend (**BFF**) yang dibangun dengan **Go** (100% standard library, nol dependency eksternal) serta **Vanilla JS** bertema **Modern Pixel-Art Maroon**. Aplikasi ini menggabungkan portal member lengkap, pemantauan check-in gym langsung di halaman Check-in, dan bot alert **Telegram** real-time (polling 1 detik).
 
 ---
 
 ## Daftar Isi
 
-- [Fitur Utama](#fitur-utama)
-- [Arsitektur & Alur Data](#arsitektur--alur-data)
+- [Ringkasan Sistem & Cara Kerja](#ringkasan-sistem--cara-kerja)
+- [Peta Halaman & Fitur (SPA)](#peta-halaman--fitur-spa)
+- [Arsitektur](#arsitektur)
 - [Struktur Direktori](#struktur-direktori)
-- [Konfigurasi Environment](#konfigurasi-environment)
+- [Konfigurasi Environment (.env)](#konfigurasi-environment-env)
 - [Setup Bot Alert Telegram](#setup-bot-alert-telegram)
 - [Menjalankan Secara Lokal](#menjalankan-secara-lokal)
 - [Deploy Docker & Homelab](#deploy-docker--homelab)
 - [CI/CD GitHub Actions (Self-Hosted Runner)](#cicd-github-actions-self-hosted-runner)
-- [Daftar Endpoint BFF](#daftar-endpoint-bff)
+- [Referensi Endpoint BFF](#referensi-endpoint-bff)
 - [Keamanan & Hardening](#keamanan--hardening)
 - [Pengujian & Troubleshooting](#pengujian--troubleshooting)
 
 ---
 
-## Fitur Utama
+## Ringkasan Sistem & Cara Kerja
 
-### 1. Portal Member & PWA (`#/home` — `#/profile`)
-- **Login Dual Mode**:
-  - **No. HP + Password** (`POST /bff/login`).
-  - **Kartu Member QR** (`POST /bff/login-qr`) — dukung input manual maupun scan kamera langsung di browser (`BarcodeDetector` native + fallback `jsQR`).
-- **Sesi Terenkripsi & Tahan Refresh**:
-  - Token API member tidak pernah disimpan di `localStorage`; token + `member_code` + `qr_code` disimpan aman di cookie HTTP-only terenkripsi **AES-256-GCM** (`ciptafit_session`) yang otomatis di-inject ke respons `/bff/session` dan `/bff/api/me`.
-- **Desain Modern Pixel-Art Maroon & Responsif**:
-  - **Desktop**: Fixed maroon sidebar (`240px`), sticky top bar, kolom pencarian cepat (`#global-search`), dan grid kartu rapi.
-  - **Mobile-First**: Top bar ringkas, bottom navigation 5 menu (`Home`, `Check-in`, `Program`, `Progress`, `Akun`), modal bottom-sheet, dan kartu list bebas horizontal scroll.
-- **9 Halaman SPA**:
-  - **Home (`#/home`)**: Status membership & masa berlaku, kartu QR Member Pass + `member_code`, 4 stat card, grafik aktivitas check-in interaktif (`7 Hari`, `4 Minggu`, `6 Bulan`), promo aktif, program berjalan, dan ringkasan check-in terakhir.
-  - **Check-in (`#/checkin`)**: Kartu Member Digital + tombol salin kode, Self Check-in (input/scan QR gym), **Riwayat Check-in Saya** lengkap dengan timestamp sampai detik (`HH:mm:ss`) & label metode (`Scan QR`, `Face Recognition`, `Manual`), serta tombol release **Monitoring Check-in Gym**.
-  - **Program (`#/programs`)**: Daftar program latihan dari trainer, mulai/selesaikan sesi latihan, dan riwayat sesi.
-  - **Progress (`#/progress`)**: Catatan perkembangan fisik, target progress, dan upload foto progress.
-  - **Video (`#/videos`)**: Daftar video latihan dengan pemutar YouTube embed (`youtube-nocookie.com`).
-  - **Langganan & Paket (`#/packages`)**: Katalog paket gym/PT, kode promo, pilih metode pembayaran, dan checkout.
-  - **Riwayat Pembayaran (`#/payments`)**: Daftar tagihan/invoice, detail QRIS/rekening, dan upload bukti transfer.
-  - **Notifikasi (`#/notifications`)**: Daftar pemberitahuan akun dengan indikator unread.
-  - **Akun (`#/profile`)**: Profil member + upload foto profil, navigasi cepat (Langganan & Paket, Riwayat Check-in, Riwayat Pembayaran, Video Latihan, Notifikasi), Bantuan & Dukungan, tombol Install PWA, dan Logout.
-- **PWA Ready**: Dilengkapi [manifest.webmanifest](web/static/manifest.webmanifest), Service Worker cache shell ([sw.js](web/static/sw.js)), Apple touch icon, dan dukungan install prompt (`beforeinstallprompt`).
+Project ini memiliki **3 komponen utama** yang berjalan dalam satu binary/container Go (`ciptafit-web`):
 
-### 2. Monitoring Check-in Gym & Live Toast UI
-- **Terintegrasi untuk Member Login**: Tidak memakai tab login admin terpisah; `monitorClient` di [web/main.go](web/main.go) menyimpan sesi Laravel + token CSRF dari `.env` di sisi server BFF dan hanya mengekspos data ke user web yang sudah login member:
-  - `GET /bff/api/gym-checkins`: Mengambil tabel kehadiran dari `/attendances` upstream lengkap dengan filter `search`, `date`, `page`, dan jumlah `today_count`.
-  - `GET /bff/api/gym-checkins/alerts`: Proxy polling `/api/recent-checkins?last_id=<id>` setiap `1.5 detik` saat tab browser aktif untuk memunculkan toast notifikasi check-in baru (**tanpa memutar audio/TTS**) sekaligus auto-refresh card monitoring saat sedang dibuka.
-- **UI Toggle Mobile-Friendly**: Tombol release berikon pixel-art `#i-monitoring-gym` ditempatkan di bawah **Kartu Member Digital**; saat diklik, card daftar kehadiran muncul tepat di bawah tombol dalam format feed kartu responsif (avatar inisial, nama, badge metode, kode member, dan jam check-in).
+1. **Portal Member & PWA (`web/static/*`)**
+   - Member login via **No. HP + Password** atau **Kartu Member QR** (input kode / scan kamera via `BarcodeDetector` + fallback `jsQR`).
+   - Browser hanya berkomunikasi ke BFF (`/bff/*`); token API asli disimpan di **cookie HTTP-only terenkripsi AES-256-GCM** (`ciptafit_session`), bukan di `localStorage`.
+   - Saat halaman di-refresh, `member_code` & `qr_code` yang tersimpan di cookie sesi otomatis di-inject kembali ke `/bff/session` dan `/bff/api/me` agar kartu QR tidak hilang.
 
-### 3. Bot Alert Check-in Telegram (24/7 Server Worker)
-- Worker background `telegramNotifier` di [web/main.go](web/main.go) berjalan otomatis saat container/server hidup meskipun tidak ada browser yang membuka web:
-  - **Polling 1 detik**: Memeriksa `/api/recent-checkins` tiap `1s` dengan short-cache `800ms`.
-  - **Anti-Spam Restart**: Poll pertama setelah server menyala hanya mencatat `max(attendance_id)` sebagai baseline tanpa mengirim ulang histori check-in lama.
-  - **Deduplikasi 5 Menit**: Mencegah alert identik terkirim ganda.
-  - **Enrichment Otomatis**: Tiap check-in baru di-lookup ke `/attendances` hari ini untuk melengkapi `member_code`, metode (`Scan QR`, `Face Recognition`, `Manual`), dan waktu check-in.
-  - **Format Pesan HTML Terstruktur**:
-    ```text
-    🏋️ Ciptafit Gym Monitor
-    Sumber: monitoring.ciptafit.com
-    Alert: ✅ CHECK-IN MASUK
+2. **Monitoring Check-in Gym (`monitorClient` di `web/main.go`)**
+   - Tidak ada tab login admin terpisah di halaman login.
+   - BFF melakukan login background menggunakan sesi Laravel + CSRF token dari variabel `MONITOR_*` di `.env`, lalu membuka akses endpoint `/bff/api/gym-checkins` dan `/bff/api/gym-checkins/alerts` khusus bagi member yang sudah login.
+   - Di halaman **Check-in**, terdapat tombol release berikon pixel-art (`#i-monitoring-gym`) tepat di bawah **Kartu Member Digital** untuk membuka feed check-in gym live (filter nama/kode, filter tanggal, `Hari Ini`, `Reset`, pagination) serta toast notifikasi otomatis tiap `1.5 detik` (tanpa audio/TTS).
 
-    ━━━━━━━━━━━━━━
-    • Member : Andi Pratama
-    • ID     : CF-202601-0122
-    • Metode : Face Recognition
-    • Waktu  : 30 Des 2026, 15:40 WIB
-    • Info   : Check-in berhasil (#11)
-    ```
-    (Untuk `type: "warning"`, header alert otomatis berubah menjadi `⚠️ PERINGATAN CHECK-IN`.)
+3. **Worker Bot Telegram Real-Time (`telegramNotifier` di `web/main.go`)**
+   - Saat `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` diisi, goroutine di server Go melakukan polling `/api/recent-checkins` setiap **1 detik** (24/7, tidak bergantung pada browser yang sedang terbuka).
+   - Poll pertama saat startup menjadi baseline (`lastID`) agar data lama tidak dikirim ulang saat restart, dilengkapi deduplikasi 5 menit.
+   - Setiap check-in baru diperkaya dengan `member_code`, metode (`Scan QR`, `Face Recognition`, `Manual`), dan jam check-in dari `/attendances`, lalu dikirim sebagai pesan HTML terstruktur ke Telegram.
 
 ---
 
-## Arsitektur & Alur Data
+## Peta Halaman & Fitur (SPA)
+
+Antarmuka responsif: **Desktop** memakai fixed maroon sidebar (`240px`) + sticky top bar + search global (`#global-search`); **Mobile** memakai top bar + bottom navigation 5 menu (`Home`, `Check-in`, `Program`, `Progress`, `Akun`).
+
+| Rute Hash | Menu | Isi & Fungsi Utama | Endpoint Upstream |
+| --- | --- | --- | --- |
+| `#/home` | **Home** | Sapaan & tanggal, status membership + masa berlaku, QR Member Pass + `member_code`, 4 kartu ringkasan (`Total Check-in`, `Program Latihan`, `Notifikasi Baru`, `Sisa Sesi`), grafik aktivitas check-in (`7 Hari`, `4 Minggu`, `6 Bulan`), promo aktif, program aktif, dan 3 check-in terakhir (`HH:mm:ss`) | `/me`, `/checkins`, `/programs`, `/notifications`, `/promos` |
+| `#/checkin` | **Check-in** | **Kartu Member Digital** (QR + kode + tombol salin), tombol release **Monitoring Check-in Gym** (feed responsif + filter + pagination), **Self Check-in** (input/scan QR gym), dan **Riwayat Check-in Saya** (`HH:mm:ss` + normalisasi metode) | `/me`, `/checkins`, `/member-scan-checkin`, `/bff/api/gym-checkins` |
+| `#/programs` | **Program** | Daftar program latihan dari trainer, mulai sesi baru, selesaikan sesi aktif, dan riwayat latihan | `/programs`, `/programs/history`, `/sessions` |
+| `#/progress` | **Progress** | Ringkasan metrik tubuh, target progress, dan catatan perkembangan fisik member | `/progress` |
+| `#/videos` | **Video** | Katalog video panduan latihan dengan pemutar embed `youtube-nocookie.com` | `/videos` |
+| `#/packages` | **Langganan & Paket** | Daftar paket membership/PT, promo, pemilihan metode pembayaran, dan checkout | `/packages`, `/promos`, `/payment-methods`, `/checkout` |
+| `#/payments` | **Riwayat Pembayaran** | Daftar tagihan/invoice, info rekening/QRIS kasir, dan upload bukti pembayaran | `/payments`, `/payment-methods` |
+| `#/notifications` | **Notifikasi** | Daftar notifikasi akun dengan penanda status belum dibaca | `/notifications` |
+| `#/profile` | **Akun** | Info profil & upload foto profil, akses cepat ke Langganan & Paket, Riwayat Check-in, Riwayat Pembayaran, Video Latihan, Notifikasi, Bantuan & Dukungan, Install PWA, dan Logout | `/me`, `/me/photo` |
+
+---
+
+## Arsitektur
 
 ```mermaid
 flowchart LR
-  Browser["Browser / PWA Client"] -->|"Cookie ciptafit_session (AES-GCM)"| BFF["Go BFF + Static Server (:8080)"]
+  Browser["Browser / PWA"] -->|"Cookie ciptafit_session (AES-256-GCM)"| BFF["Go BFF + Static Server (:8080)"]
   BFF -->|"Bearer Token (/api/*)"| MemberAPI["Upstream Member API"]
   BFF -->|"Laravel Cookie Session (/attendances & /api/recent-checkins)"| MonitorPanel["Upstream Monitoring Panel"]
-  BFF -->|"Background Poll 1s -> HTTPS sendMessage"| Telegram["Telegram Bot API"]
+  BFF -->|"Polling 1s -> HTTPS sendMessage"| Telegram["Telegram Bot API"]
 ```
 
 ---
@@ -90,22 +78,22 @@ flowchart LR
 .
 ├── .github/
 │   └── workflows/
-│       └── deploy.yml             # CI/CD build Docker image & restart container di self-hosted runner
+│       └── deploy.yml             # Pipeline auto-deploy ke self-hosted runner homelab saat push ke main
 ├── web/
-│   ├── go.mod                     # Module ciptafit-web (Go 1.22, pure stdlib)
-│   ├── main.go                    # HTTP server, CSP, AES-GCM session, API proxy, monitor scraper, Telegram bot worker
+│   ├── go.mod                     # Module Go 1.22 (stdlib only)
+│   ├── main.go                    # HTTP server, CSP, cookie AES-GCM, allowlist proxy, scraper, Telegram bot
 │   ├── main_test.go               # Unit test session member, parser HTML attendances, & poller Telegram
 │   └── static/
-│       ├── index.html             # Shell SPA, SVG sprite pixel-art, & meta PWA
-│       ├── styles.css             # Theme maroon/putih hangat & layout responsif desktop/mobile
-│       ├── app.js                 # Router SPA, semua view, parser tanggal/aktivitas, QR scanner, & monitor UI
-│       ├── sw.js                  # Service Worker offline shell cache
-│       ├── manifest.webmanifest   # Metadata instalasi PWA
+│       ├── index.html             # Shell SPA, SVG sprite ikon pixel-art, & meta PWA
+│       ├── styles.css             # Desain sistem maroon/putih hangat, desktop sidebar & mobile bottom-nav
+│       ├── app.js                 # Router SPA, parser tanggal multi-format, chart, QR scanner, monitor UI
+│       ├── sw.js                  # Service Worker offline cache shell
+│       ├── manifest.webmanifest   # Konfigurasi install PWA
 │       ├── icons/                 # icon.svg, icon-192.png, icon-512.png, apple-touch-icon.png
-│       └── vendor/                # qrcode.js (generator QR), jsqr.js (scanner kamera fallback)
-├── Dockerfile                     # Multi-stage Alpine build (non-root user 10001:10001)
-├── docker-compose.yml             # Konfigurasi service, port mapping, env pass-through, & healthcheck
-├── .dockerignore                  # Kecualikan .env, *.exe, .git, dan file APK dari Docker build context
+│       └── vendor/                # qrcode.js (generator QR), jsqr.js (camera scanner fallback)
+├── Dockerfile                     # Multi-stage Alpine 3.21 build (non-root user 10001:10001)
+├── docker-compose.yml             # Definisi service container, port mapping, env vars, & healthcheck
+├── .dockerignore                  # Kecualikan .env, *.exe, .git, dan .apk dari context build Docker
 ├── .env.example                   # Template environment variables
 ├── .gitignore                     # Kecualikan .env, *.exe, dan file APK dari Git
 └── README.md
@@ -113,139 +101,175 @@ flowchart LR
 
 ---
 
-## Konfigurasi Environment
+## Konfigurasi Environment (.env)
 
-Salin [.env.example](.env.example) menjadi `.env` di root proyek:
+Salin [.env.example](.env.example) menjadi `.env` di root proyek.
+
+### Tabel Variabel
 
 | Variabel | Wajib | Default | Keterangan |
 | --- | --- | --- | --- |
-| `PORT` | Tidak | `8082` | Port host yang dipetakan ke `:8080` container di `docker-compose.yml` |
+| `PORT` | Tidak | `8082` | Port host di Docker Compose (dipetakan ke `:8080` container) |
 | `ADDR` | Tidak | `:8080` | Alamat listen server Go |
 | `API_BASE` | Tidak | `https://monitoring.ciptafit.com/api` | Base URL API member upstream |
-| `COOKIE_SECRET` | **Ya** (`>= 16` karakter) | Secret acak sementara | Kunci enkripsi AES-256-GCM cookie `ciptafit_session` (`32+` karakter disarankan agar sesi tidak reset saat restart) |
-| `COOKIE_SECURE` | Tidak | `false` | Set `true` jika selalu diakses lewat HTTPS; biarkan `false` agar bisa HTTP lokal/Tailscale sambil tetap otomatis `Secure` saat `X-Forwarded-Proto=https` |
-| `TRUST_PROXY` | Tidak | `false` (`true` di Compose) | Izinkan pembacaan `X-Forwarded-For` & `X-Forwarded-Proto` di belakang Nginx/Cloudflare Tunnel |
-| `MONITOR_BASE` | Tidak | `https://monitoring.ciptafit.com` | Base URL panel monitoring upstream |
-| `MONITOR_EMAIL` | Opsional | - | Email akun panel monitoring untuk fitur Monitoring Check-in & Telegram |
+| `COOKIE_SECRET` | **Ya** (`>= 16` karakter) | Secret acak sementara | Kunci AES-256-GCM cookie sesi (disarankan `32+` karakter acak agar sesi tidak reset saat restart) |
+| `COOKIE_SECURE` | Tidak | `false` | `false` mendukung akses HTTP lokal/Tailscale sekaligus otomatis `Secure` bila `X-Forwarded-Proto=https`; set `true` jika hanya HTTPS |
+| `TRUST_PROXY` | Tidak | `false` (`true` di Compose) | Percayai header `X-Forwarded-For` dan `X-Forwarded-Proto` dari reverse proxy |
+| `MONITOR_BASE` | Tidak | `https://monitoring.ciptafit.com` | Base URL panel web monitoring |
+| `MONITOR_EMAIL` | Opsional | - | Email akun panel monitoring (wajib jika aktifkan card monitoring / bot Telegram) |
 | `MONITOR_PIN` | Opsional | - | PIN gym akun panel monitoring |
 | `MONITOR_PASSWORD` | Opsional | - | Password akun panel monitoring |
-| `TELEGRAM_BOT_TOKEN` | Opsional | - | Bot token dari `@BotFather` |
+| `TELEGRAM_BOT_TOKEN` | Opsional | - | Token bot dari `@BotFather` |
 | `TELEGRAM_CHAT_ID` | Opsional | - | Chat ID user (positif) atau grup (negatif `-100...`) |
-| `TELEGRAM_API_BASE` | Opsional | `https://api.telegram.org` | Override URL Telegram API (dipakai juga untuk mock unit test) |
+| `TELEGRAM_API_BASE` | Opsional | `https://api.telegram.org` | Override URL API Telegram (mis. untuk testing) |
+
+### Contoh `.env`
+
+**1. Development Lokal:**
+```env
+PORT=8080
+ADDR=:8080
+API_BASE=https://monitoring.ciptafit.com/api
+COOKIE_SECRET=ganti-dengan-secret-lokal-minimal-32-karakter
+COOKIE_SECURE=false
+TRUST_PROXY=false
+```
+
+**2. Produksi Docker / Homelab (dengan Monitor + Bot Telegram):**
+```env
+PORT=8082
+API_BASE=https://monitoring.ciptafit.com/api
+COOKIE_SECRET=ganti-dengan-secret-acak-minimal-32-karakter-unik
+COOKIE_SECURE=false
+TRUST_PROXY=true
+
+MONITOR_BASE=https://monitoring.ciptafit.com
+MONITOR_EMAIL=email_panel@example.com
+MONITOR_PIN=123456
+MONITOR_PASSWORD=password_panel_anda
+
+TELEGRAM_BOT_TOKEN=123456789:AAHxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+TELEGRAM_CHAT_ID=123456789
+```
 
 ---
 
 ## Setup Bot Alert Telegram
 
-1. Buka `@BotFather` di Telegram, kirim `/newbot`, lalu tentukan nama tampilan dan username (wajib berakhiran `bot`) untuk mendapatkan **Bot Token**.
-2. Ambil **Chat ID**:
-   - **Chat Pribadi (DM)**: Buka bot baru Anda, klik **Start** (`/start`), lalu buka `https://api.telegram.org/bot<TOKEN>/getUpdates` dan salin nilai `result[0].message.chat.id`.
-   - **Grup Telegram**: Masukkan bot ke grup, kirim 1 pesan apa saja di grup, lalu ambil ID grup (angka negatif, mis. `-100...`) dari URL `getUpdates` yang sama.
-3. Isi `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` (serta `MONITOR_EMAIL`, `MONITOR_PIN`, `MONITOR_PASSWORD`) pada `.env`.
-4. **Catatan**: Jangan jalankan worker Telegram secara bersamaan di laptop lokal dan di homelab container dengan token + chat ID yang sama agar notifikasi tidak terkirim ganda.
+1. **Buat bot via `@BotFather`**:
+   - Kirim `/newbot`, masukkan nama bot dan username berakhiran `bot`.
+   - Salin **HTTP API Token** yang diberikan.
+2. **Dapatkan `TELEGRAM_CHAT_ID`**:
+   - **Untuk Chat Pribadi (DM)**: Buka bot Anda lalu tekan **Start** (`/start`). Buka `https://api.telegram.org/bot<TOKEN>/getUpdates` di browser dan ambil angka pada `result[0].message.chat.id`.
+   - **Untuk Grup Telegram**: Undang bot ke grup, kirim 1 pesan apa saja di grup, lalu ambil angka negatif (`-100...`) dari URL `getUpdates` yang sama.
+3. **Contoh Notifikasi Masuk di Telegram**:
+   ```text
+   🏋️ Ciptafit Gym Monitor
+   Sumber: monitoring.ciptafit.com
+   Alert: ✅ CHECK-IN MASUK
+
+   ━━━━━━━━━━━━━━
+   • Member : Andi Pratama
+   • ID     : CF-202601-0122
+   • Metode : Face Recognition
+   • Waktu  : 30 Des 2026, 15:40 WIB
+   • Info   : Check-in berhasil (#11)
+   ```
+   *(Jika upstream mengirim `type: "warning"`, header otomatis tampil `⚠️ PERINGATAN CHECK-IN`.)*
+4. **Penting**: Jangan jalankan server lokal dan container homelab secara bersamaan dengan `TELEGRAM_BOT_TOKEN` & `TELEGRAM_CHAT_ID` yang sama agar notifikasi tidak terkirim dobel.
 
 ---
 
 ## Menjalankan Secara Lokal
 
-Prasyarat: **Go 1.22+** (tidak butuh Node.js untuk runtime; Node hanya opsional saat verifikasi syntax JS).
+Prasyarat: **Go 1.22+** (tanpa `npm` / bundler frontend).
 
-1. Buat `.env` lokal dari template:
-   ```bash
-   cp .env.example .env
-   ```
-   Untuk dev lokal disarankan set `ADDR=:8080`, `TRUST_PROXY=false`, dan `COOKIE_SECRET` acak minimal 16 karakter.
+```bash
+cp .env.example .env
+cd web
+go test -v ./...
+go run .
+```
 
-2. Jalankan test & server:
-   ```bash
-   cd web
-   go test -v ./...
-   go run .
-   ```
-   Atau build binary Windows (tambahkan `-buildvcs=false` bila berada di bawah repo git induk lain):
-   ```powershell
-   go build -buildvcs=false -o ciptafit-web.exe .
-   .\ciptafit-web.exe
-   ```
+Untuk build executable di Windows:
+```powershell
+cd web
+go build -buildvcs=false -o ciptafit-web.exe .
+.\ciptafit-web.exe
+```
 
-3. Akses `http://localhost:8080`.
-   > **Catatan Kamera QR Scanner**: Browser modern membatasi akses kamera `getUserMedia` pada non-localhost HTTP. Gunakan `http://localhost:8080` saat uji lokal atau akses lewat HTTPS (Cloudflare Tunnel / reverse proxy TLS) di HP.
+Buka **`http://localhost:8080`** di browser.
+> **Info Kamera QR**: Browser memblokir `navigator.mediaDevices.getUserMedia` di HTTP non-localhost. Untuk scan kamera di HP, akses via `https://` (mis. Cloudflare Tunnel / reverse proxy TLS) atau gunakan input kode manual.
 
 ---
 
 ## Deploy Docker & Homelab
 
-1. Pastikan `.env` di direktori compose homelab sudah berisi `PORT`, `COOKIE_SECRET`, `COOKIE_SECURE`, `TRUST_PROXY`, serta `MONITOR_*` dan `TELEGRAM_*` dengan permission ketat (`chmod 600 .env`).
+1. Siapkan direktori compose di homelab dengan `docker-compose.yml` dan `.env` terisi lengkap (`chmod 600 .env`).
 2. Build dan jalankan container:
    ```bash
    docker compose up -d --build
    ```
-3. Verifikasi container sehat dan worker aktif:
+3. Cek status container dan log:
    ```bash
    docker ps --filter name=ciptafit-web
-   docker logs --tail 20 ciptafit-web
+   docker logs --tail 30 ciptafit-web
    curl -fsS http://127.0.0.1:8082/healthz
    ```
-4. Jika menggunakan **Cloudflare Tunnel** atau **Nginx** di depan port `8082`, pastikan header `X-Forwarded-Proto: https` diteruskan dan `TRUST_PROXY=true` aktif.
+   Jika worker Telegram aktif, log startup akan menampilkan:
+   `Telegram check-in alert aktif (chat_id=..., interval=1s)`
 
 ---
 
 ## CI/CD GitHub Actions (Self-Hosted Runner)
 
-Workflow [.github/workflows/deploy.yml](.github/workflows/deploy.yml) berjalan otomatis setiap kali ada `push` ke branch `main` menggunakan runner `[self-hosted, homelab, docker]`:
+Workflow [.github/workflows/deploy.yml](.github/workflows/deploy.yml) berjalan otomatis setiap `push` ke branch `main` di runner dengan label `[self-hosted, homelab, docker]`:
 
-1. **Checkout code** (`actions/checkout@v4`)
-2. **Build Docker image** (`docker build -t ciptafit-web:latest .`)
-3. **Restart container** (`docker compose -f /homelab/compose/ciptafit/docker-compose.yml up -d --no-build`)
-4. **Cleanup dangling images** (`docker image prune -f`)
+1. **Checkout code** (`actions/checkout@v4`).
+2. **Build image** (`docker build -t ciptafit-web:latest .`).
+3. **Restart stack** (`docker compose -f /homelab/compose/ciptafit/docker-compose.yml up -d --no-build`).
+4. **Cleanup** (`docker image prune -f`).
 
-> **Penting saat menambah environment variable baru**: Runner membaca `docker-compose.yml` dan `.env` statis yang ter-mount di `/homelab/compose/ciptafit/` pada host homelab. Jika Anda menambah variabel environment baru di [docker-compose.yml](docker-compose.yml) repo, sinkronkan juga file `docker-compose.yml` dan `.env` di direktori homelab tersebut.
+> **Catatan Sinkronisasi Compose**: Runner mengambil `.env` dan `docker-compose.yml` dari `/homelab/compose/ciptafit/` pada host homelab. Bila Anda menambah environment variable baru di [docker-compose.yml](docker-compose.yml) repo, pastikan file di `/homelab/compose/ciptafit/` ikut diperbarui.
 
 ---
 
-## Daftar Endpoint BFF
+## Referensi Endpoint BFF
 
-### Auth, Session & Health
-| Method & Path | Auth | Keterangan |
+### Auth, Session & Monitoring
+| Method & Path | Akses | Fungsi |
 | --- | --- | --- |
-| `GET /healthz` | Publik | Endpoint healthcheck (`200 ok`) |
-| `POST /bff/login` | Publik (rate-limited) | Login `phone` + `password`, menyimpan cookie sesi terenkripsi |
-| `POST /bff/login-qr` | Publik (rate-limited) | Login `qr_data`, menyimpan cookie sesi terenkripsi |
-| `POST /bff/logout` | Member | Mengakhiri sesi upstream dan menghapus cookie |
-| `GET /bff/session` | Opsional | Mengecek status login & data ringkas member dari sesi |
+| `GET /healthz` | Publik | Healthcheck container (`200 ok`) |
+| `POST /bff/login` | Publik (rate-limited) | Login `phone` + `password`, set cookie terenkripsi |
+| `POST /bff/login-qr` | Publik (rate-limited) | Login `qr_data`, set cookie terenkripsi |
+| `POST /bff/logout` | Member | Logout upstream + hapus cookie sesi |
+| `GET /bff/session` | Opsional | Status login + profil ringkas member |
+| `GET /bff/api/gym-checkins` | Member | List check-in gym live (`?search=&date=&page=`) + `today_count` |
+| `GET /bff/api/gym-checkins/alerts` | Member | Feed alert terbaru (`?last_id=`) untuk toast UI |
 
-### Monitoring Check-in Gym
-| Method & Path | Auth | Keterangan |
-| --- | --- | --- |
-| `GET /bff/api/gym-checkins` | Member | Mengambil list attendances (`?search=&date=&page=`) + `today_count` |
-| `GET /bff/api/gym-checkins/alerts` | Member | Mengambil alert check-in terbaru (`?last_id=`) untuk toast browser |
+### Allowlist Proxy Member (`/bff/api/*`)
+Request di luar daftar rute berikut otomatis ditolak (`404`):
 
-### Allowlist Proxy Upstream (`/bff/api/*`)
-Semua request di luar daftar di bawah ini otomatis ditolak (`404`) oleh BFF:
-
-| Auth | Method & Path |
-| --- | --- |
-| Publik | `GET /settings`, `GET /packages`, `GET /payment-methods`, `GET /promos`, `GET /videos` |
-| Member | `GET /me`, `POST /me/photo`, `GET /checkins`, `POST /member-scan-checkin` |
-| Member | `GET /payments`, `POST /payments`, `POST /checkout`, `GET /notifications` |
-| Member | `GET /programs`, `GET /programs/history`, `GET /progress`, `GET /sessions`, `POST /sessions`, `POST /sessions/{id}/complete` |
+- **Publik (`GET`)**: `/settings`, `/packages`, `/payment-methods`, `/promos`, `/videos`
+- **Member (`GET`)**: `/me`, `/checkins`, `/payments`, `/programs`, `/programs/history`, `/progress`, `/notifications`, `/sessions`
+- **Member (`POST`)**: `/me/photo`, `/payments`, `/checkout`, `/member-scan-checkin`, `/sessions`, `/sessions/{id}/complete`
 
 ---
 
 ## Keamanan & Hardening
 
-- **Strict Content Security Policy**: `default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` — seluruh halaman bebas inline JS/CSS dan event handler `on*`.
-- **Cookie Terenkripsi**: `ciptafit_session` dienkripsi AES-256-GCM (`SameSite=Lax`, `HttpOnly`, TTL 7 hari) menggunakan kunci SHA-256 dari `COOKIE_SECRET`.
-- **Rate Limiter Login**: Maksimal `12` percobaan login per IP per `5 menit` di endpoint `/bff/login` & `/bff/login-qr`.
-- **Boundary Proxy & Upload**: Validasi path regex strict, batas ukuran body (`64 KB` login/aksi, `256 KB` JSON, `8 MB` foto profil, `12 MB` bukti bayar), dan penghapusan header hop-by-hop.
-- **Container Non-Root**: Image final Alpine 3.21 berjalan sebagai user `10001:10001` dengan binary Go statis (`CGO_ENABLED=0`).
-- **Cache-Control PWA**: `no-cache` untuk `index.html`, `sw.js`, dan `manifest.webmanifest` agar update versi asset cepat diterima klien; `no-store` untuk seluruh respons JSON BFF.
+- **Strict CSP**: `default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'` tanpa inline script, inline style, ataupun handler `on*`.
+- **Cookie AES-256-GCM**: Cookie `ciptafit_session` memakai `HttpOnly`, `SameSite=Lax`, TTL 7 hari, dengan kunci SHA-256 dari `COOKIE_SECRET`.
+- **Rate Limiter Login**: Maksimal `12` percobaan per IP dalam `5 menit` pada `/bff/login` dan `/bff/login-qr`.
+- **Boundary Body & Upload**: Batas request JSON/form (`64 KB`–`256 KB`), foto profil (`8 MB`), dan upload bukti pembayaran (`12 MB`), plus pembersihan header hop-by-hop.
+- **Container Non-Root**: Image Alpine 3.21 berjalan dengan user non-root `10001:10001` dan binary statis `CGO_ENABLED=0`.
+- **Cache Control**: `no-cache` pada shell PWA (`index.html`, `sw.js`, `manifest.webmanifest`) dan `no-store` pada seluruh respons API BFF.
 
 ---
 
 ## Pengujian & Troubleshooting
 
-Jalankan seluruh validasi dari root/folder `web`:
+Jalankan pengecekan lengkap sebelum commit/push:
 ```bash
 cd web
 go vet ./...
@@ -255,6 +279,6 @@ node --check static/sw.js
 ```
 
 **Troubleshooting umum:**
-- **Tampilan web/PWA masih versi lama setelah deploy**: Lakukan hard refresh (`Ctrl+F5`) atau tutup lalu buka ulang PWA agar Service Worker baru mengambil alih cache shell (`gms-shell-v*`).
-- **Monitoring Check-in / Telegram belum aktif**: Pastikan `MONITOR_EMAIL`, `MONITOR_PIN`, `MONITOR_PASSWORD` (dan `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID` untuk bot) terisi valid di `.env`, lalu cek `docker logs ciptafit-web`.
-- **Pesan check-in lama tidak masuk Telegram saat restart**: Perilaku disengaja — poll pertama saat startup menjadi baseline `lastID`, sehingga hanya check-in baru setelah server hidup yang dikirim ke Telegram.
+- **Browser/PWA masih menampilkan versi lama**: Lakukan hard refresh (`Ctrl+F5`) atau tutup lalu buka ulang aplikasi PWA agar Service Worker `gms-shell-v*` memuat versi terbaru.
+- **Monitoring Check-in / Telegram tidak jalan**: Periksa apakah `MONITOR_EMAIL`, `MONITOR_PIN`, `MONITOR_PASSWORD`, `TELEGRAM_BOT_TOKEN`, dan `TELEGRAM_CHAT_ID` sudah ada di `.env` container (`docker logs ciptafit-web`).
+- **Check-in lama tidak masuk ke Telegram saat container baru start**: Perilaku normal — poll pertama setelah startup hanya dipakai sebagai baseline `lastID`, sehingga hanya check-in baru setelah server hidup yang dikirim ke Telegram.
