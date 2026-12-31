@@ -1,11 +1,18 @@
 # Gym Management System — Web Portal, Check-in Monitor & Telegram Alert
 
-Portal member gym berbasis web (**PWA**) dan Backend-for-Frontend (**BFF**) yang dibangun dengan **Go** (100% standard library, nol dependency eksternal) serta **Vanilla JS** bertema **Modern Pixel-Art Maroon**. Aplikasi ini menggabungkan portal member lengkap, pemantauan check-in gym langsung di halaman Check-in, dan bot alert **Telegram** real-time (polling 1 detik).
+Portal member gym berbasis web (**PWA**) dan Backend-for-Frontend (**BFF**) yang dibuat ulang (*clean-room web client & BFF*) dari hasil **reverse engineering** aplikasi Android **`CIPTAFIT.apk`** dan panel web **`ciptafit.com`** (`monitoring.ciptafit.com`). Dibangun dengan **Go** (100% standard library, nol dependency eksternal) dan **Vanilla JS** bertema **Modern Pixel-Art Maroon**, lengkap dengan panel **Monitoring Check-in Gym** live serta bot alert **Telegram** real-time.
+
+> **Pemberitahuan untuk Pemilik `ciptafit.com` / `CIPTAFIT.apk`:**
+> Repository ini dibuat semata-mata untuk eksplorasi teknis, portofolio pembelajaran, dan akses pribadi melalui web/PWA. Tidak ada file binary `CIPTAFIT.apk`, kredensial akun, maupun data pengguna yang dipublikasikan di repository ini.
+>
+> Apabila pihak pemilik resmi **Ciptafit** (`ciptafit.com` / `CIPTAFIT.apk`) berkeberatan, menginginkan penyesuaian, atau meminta **takedown** atas repository ini, silakan hubungi akun GitHub saya di **[github.com/Farhansyah28](https://github.com/Farhansyah28)** atau buka issue di **[Farhansyah28/ciptafit/issues](https://github.com/Farhansyah28/ciptafit/issues)** — repository ini akan segera dihapus atau disesuaikan sesuai permintaan.
 
 ---
 
 ## Daftar Isi
 
+- [Pemberitahuan & Takedown](#pemberitahuan-hak-cipta--permintaan-takedown)
+- [Cakupan Reverse Engineering (`CIPTAFIT.apk` & `ciptafit.com`)](#cakupan-reverse-engineering-ciptafitapk--ciptafitcom)
 - [Ringkasan Sistem & Cara Kerja](#ringkasan-sistem--cara-kerja)
 - [Peta Halaman & Fitur (SPA)](#peta-halaman--fitur-spa)
 - [Arsitektur](#arsitektur)
@@ -282,3 +289,42 @@ node --check static/sw.js
 - **Browser/PWA masih menampilkan versi lama**: Lakukan hard refresh (`Ctrl+F5`) atau tutup lalu buka ulang aplikasi PWA agar Service Worker `gms-shell-v*` memuat versi terbaru.
 - **Monitoring Check-in / Telegram tidak jalan**: Periksa apakah `MONITOR_EMAIL`, `MONITOR_PIN`, `MONITOR_PASSWORD`, `TELEGRAM_BOT_TOKEN`, dan `TELEGRAM_CHAT_ID` sudah ada di `.env` container (`docker logs ciptafit-web`).
 - **Check-in lama tidak masuk ke Telegram saat container baru start**: Perilaku normal — poll pertama setelah startup hanya dipakai sebagai baseline `lastID`, sehingga hanya check-in baru setelah server hidup yang dikirim ke Telegram.
+
+---
+
+## Cakupan Reverse Engineering (`CIPTAFIT.apk` & `ciptafit.com`)
+
+Berikut komponen dan kontrak integrasi yang dianalisis dari binary Flutter **`CIPTAFIT.apk`** (`lib/arm64-v8a/libapp.so`) serta panel web **`monitoring.ciptafit.com`**, lalu diimplementasikan ulang dari nol di codebase Go & Vanilla JS ini:
+
+1. **Base URL & Kontrak Endpoint API Member (`https://monitoring.ciptafit.com/api`)**
+   - **Autentikasi**: `POST /login` (No. HP + password), `POST /login-qr` (payload kartu QR member), `POST /logout`, dan header `Authorization: Bearer <token>`.
+   - **Profil & Kartu Member**: `GET /settings`, `GET /me`, `POST /me/photo` (upload multipart foto profil), serta pemetaan field `member_code` (`CF-*`), `qr_code`, `gym_name`, `remaining_sessions`, dan `end_date`.
+   - **Check-in & Scanner QR**: `GET /checkins`, `POST /member-scan-checkin`, termasuk pemetaan key waktu (`date`, `time`, `date_time`, `datetime`, `timestamp`, `time_ago`) serta label metode (`Scan QR`, `Face Recognition`, `Manual`).
+   - **Program, Sesi & Progress**: `GET /programs`, `GET /programs/history`, `GET/POST /sessions`, `POST /sessions/{id}/complete`, `GET /progress`, dan `GET /videos`.
+   - **Paket, Promo, Pembayaran & Notifikasi**: `GET /packages`, `GET /promos`, `GET /payment-methods`, `POST /checkout`, `GET/POST /payments` (termasuk upload bukti bayar), dan `GET /notifications`.
+
+2. **Struktur Navigasi & Fitur Client (`CIPTAFIT.apk`)**
+   - Pemetaan 5 menu utama (`Home`, `Check-in`, `Program`, `Progress`, `Akun`) serta sub-halaman akun (`Langganan & Paket`, `Riwayat Check-in`, `Riwayat Pembayaran`, `Video`, `Notifikasi`, `Bantuan & Dukungan`).
+   - Analisis modul scanner kamera (`mobile_scanner`) dan verifikasi bahwa sisi member APK tidak mengirim biometrik *face recognition* langsung (status/metode face recognition hanya ditampilkan sebagai histori dari server).
+
+3. **Alur Sesi Panel Web & Live Alert (`https://monitoring.ciptafit.com`)**
+   - Alur login berbasis cookie sesi Laravel + token CSRF (`_token`) pada `/login` (menggunakan `email`, `pin`, `password`).
+   - Struktur tabel HTML `/attendances` (kolom `Waktu`, `Member`, `Member ID`, `Jenis Check-in`, query `search`, `date`, `page`, dan teks ringkasan paginasi).
+   - Mekanisme polling notifikasi live `GET /api/recent-checkins?last_id=<id>` (`attendance_id`, `user_name`, `message`, `type`) untuk diteruskan ke toast UI web (tanpa audio/TTS) dan worker bot Telegram.
+
+> **Catatan**: File `CIPTAFIT.apk` asli **tidak** ikut di-commit atau didistribusikan di repository ini (dikecualikan lewat [.gitignore](.gitignore) dan [.dockerignore](.dockerignore)).
+
+---
+
+## Pemberitahuan Hak Cipta & Permintaan Takedown
+
+- Seluruh source code web & BFF di repository ini ditulis ulang secara mandiri untuk kebutuhan **portofolio, riset teknis, dan penggunaan pribadi** terhadap layanan **Ciptafit** (`ciptafit.com`).
+- Hak cipta nama merek, layanan API, serta aplikasi asli **CIPTAFIT** sepenuhnya tetap dimiliki oleh pemilik resminya (`ciptafit.com`).
+- Repository ini **tidak** menyimpan atau menyebarkan APK asli, database, API key, kredensial akun, maupun data member.
+- Jika pemilik sah **Ciptafit (`ciptafit.com` / `CIPTAFIT.apk`)** menghendaki penghapusan, pembatasan akses, atau **takedown** repository ini (atau bagian tertentu di dalamnya), silakan hubungi langsung via GitHub saya:
+  - **Profil GitHub**: [https://github.com/Farhansyah28](https://github.com/Farhansyah28)
+  - **Issues Repository**: [https://github.com/Farhansyah28/ciptafit/issues](https://github.com/Farhansyah28/ciptafit/issues)
+
+---
+
+*English Notice (Takedown / Ownership Contact): If you are the rightful owner of `ciptafit.com` or `CIPTAFIT.apk` and would like this repository modified, made private, or taken down, please contact me via my GitHub profile at [https://github.com/Farhansyah28](https://github.com/Farhansyah28) or open an issue in this repository, and I will comply promptly.*
