@@ -1,0 +1,28 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ciptafit-web:latest
+    container_name: ciptafit-web
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8082}:8080"
+    environment:
+      ADDR: ":8080"
+      API_BASE: "${API_BASE:-https://monitoring.ciptafit.com/api}"
+      COOKIE_SECRET: "${COOKIE_SECRET:-}"
+      COOKIE_SECURE: "${COOKIE_SECURE:-false}"
+      TRUST_PROXY: "${TRUST_PROXY:-true}"
+      MONITOR_BASE: "${MONITOR_BASE:-https://monitoring.ciptafit.com}"
+      MONITOR_EMAIL: "${MONITOR_EMAIL:-}"
+      MONITOR_PIN: "${MONITOR_PIN:-}"
+      MONITOR_PASSWORD: "${MONITOR_PASSWORD:-}"
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      TELEGRAM_CHAT_ID: "${TELEGRAM_CHAT_ID:-}"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s

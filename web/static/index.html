@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#641C2B">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Gym Portal">
+  <meta name="description" content="Portal member Gym Management System untuk paket, check-in, program latihan, dan pembayaran.">
+  <title>Gym Management System</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="/styles.css?v=18">
+  <script src="/vendor/qrcode.js" defer></script>
+  <script src="/vendor/jsqr.js?v=18" defer></script>
+  <script src="/app.js?v=18" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Lewati ke konten</a>
+
+  <svg class="icon-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-logo-px" viewBox="0 0 16 16" shape-rendering="crispEdges"><path fill="currentColor" stroke="none" d="M2 5h2v6H2zM12 5h2v6h-2zM4 7h8v2H4zM1 6h1v4H1zM14 6h1v4h-1zM6 3h4v1H6zM6 12h4v1H6z"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11V9h2V7h2V5h2V3h4v2h2v2h2v2h2v2h-2v10h-5v-6h-2v6H6V11H4Z"/></symbol>
+    <symbol id="i-package" viewBox="0 0 24 24"><path d="M4 7h16v14H4V7Zm0 0 3-4h10l3 4M12 3v18M4 12h16"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3V3Zm11 0h7v7h-7V3ZM3 14h7v7H3v-7Zm3-8h1v1H6V6Zm11 0h1v1h-1V6ZM6 17h1v1H6v-1Zm8-3h3v3h-3v-3Zm4 0h3v3h-3v-3Zm-4 4h3v3h-3v-3Zm4 2h3v1h-3v-1Z"/></symbol>
+    <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M2 9h2v6H2V9Zm2-2h3v10H4V7Zm3 4h10v2H7v-2Zm10-4h3v10h-3V7Zm3 2h2v6h-2V9Z"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 13h4v-4h3v8h3V7h3v6h5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M3 4h18v16H3V4Zm7 4v8h2v-2h2v-1h2v-2h-2V10h-2V8h-2Z"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M10 3h4v2h2v2h2v7h2v3H4v-3h2V7h2V5h2V3Zm0 16h4v2h-4v-2Z"/></symbol>
+    <symbol id="i-receipt" viewBox="0 0 24 24"><path d="M5 3h14v18l-2-2-2.5 2L12 19l-2.5 2L7 19l-2 2V3Zm4 5h6M9 12h6M9 16h4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><path d="M9 4h6v6H9V4ZM5 20v-4h2v-2h10v2h2v4H5Z"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M10 4H4v16h6M14 8l4 4-4 4M18 12H9"/></symbol>
+    <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 8V4h4M17 4h4v4M21 16v4h-4M7 20H3v-4M6 12h12"/></symbol>
+    <symbol id="i-card" viewBox="0 0 24 24"><path d="M3 5h18v14H3V5Zm0 5h18M6 15h4"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M4 16v4h16v-4M12 15V5M8 9l4-4 4 4"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 9h12v12H9V9ZM4 15H3V3h12v1"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6h2v2h2v2h2v4h-2v2h-2v2H9"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v13H3V7Zm6 4h6v6H9v-6Z"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M4 12V7h5M4 7l3 3M20 12v5h-5m5 0-3-3M7 17h10M7 7h10"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><path d="M4 5h16v16H4V5Zm4-2v4m8-4v4M4 10h16"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><path d="M4 4h16v16H4V4Zm8 4v5h4"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M6 4h12v8l-6 9-6-9V4Zm4 3h4v4h-4V7Z"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M4 4h16v16H4V4Zm8 4v5m0 3v1"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><path d="M4 4h16v16H4V4Zm8 4v1m0 3v5"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M11 13l9-9M19 14v6H4V5h6"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M4 4h16v16H4V4Zm5 5h6v3h-3v2m0 2v1"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><path d="M4 4h11v11H4V4Zm11 11l5 5"/></symbol>
+    <symbol id="i-monitoring-gym" viewBox="0 0 24 24" shape-rendering="crispEdges"><path d="M3 4h18v12H3V4Zm7 12v3m4-3v3m-6 1h8M6 10h3v-2h2v4h2V8h2v2h3"/></symbol>
+  </svg>
+
+  <div id="boot" class="boot" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    <span>Memuat portal member...</span>
+  </div>
+
+  <div id="login-view" class="login-view" hidden>
+    <section class="login-brand" aria-labelledby="login-brand-title">
+      <div class="login-brand-inner">
+        <div class="brand brand-lg">
+          <span class="brand-mark" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-logo-px"></use></svg></span>
+          <span class="brand-text"><strong>Gym Management System</strong><small id="login-gym-name">Portal Member</small></span>
+        </div>
+        <h1 id="login-brand-title">Latihan lebih terarah, akses gym lebih mudah.</h1>
+        <p>Kelola paket membership, check-in, program latihan, dan pembayaran dalam satu portal ringan.</p>
+        <ul class="login-points">
+          <li><span class="point-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>Kartu member digital dan check-in QR</li>
+          <li><span class="point-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>Program latihan dan riwayat sesi</li>
+          <li><span class="point-icon"><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg></span>Tagihan, promo, dan bukti pembayaran</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="login-panel" aria-labelledby="login-title">
+      <div class="login-card">
+        <div class="login-heading">
+          <p class="eyebrow">Portal Member</p>
+          <h2 id="login-title">Masuk ke akun Anda</h2>
+          <p class="muted">Gunakan No. HP dan password, atau kartu member QR.</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Cara masuk">
+          <button type="button" class="tab is-active" id="tab-password" role="tab" aria-selected="true" aria-controls="login-form" data-login-tab="password">No. HP</button>
+          <button type="button" class="tab" id="tab-qr" role="tab" aria-selected="false" aria-controls="login-qr-form" data-login-tab="qr">Kartu QR</button>
+        </div>
+
+        <div id="login-error" class="alert alert-error" role="alert" hidden></div>
+
+        <form id="login-form" class="form-stack" novalidate>
+          <div class="field">
+            <label for="login-phone">No. HP</label>
+            <input id="login-phone" name="phone" type="tel" inputmode="tel" autocomplete="username" placeholder="0812 3456 7890" required aria-describedby="login-phone-hint">
+            <p id="login-phone-hint" class="field-hint">Nomor HP yang terdaftar di akun member Anda.</p>
+          </div>
+          <div class="field">
+            <label for="login-password">Password</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="Masukkan password" required>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="login-submit">
+            <span class="btn-label">Masuk</span>
+          </button>
+        </form>
+
+        <form id="login-qr-form" class="form-stack" hidden novalidate>
+          <div class="field">
+            <label for="login-qr-data">Kode kartu member</label>
+            <input id="login-qr-data" name="qr_data" type="text" autocomplete="off" placeholder="Scan atau tempel kode QR" required aria-describedby="login-qr-hint">
+            <p id="login-qr-hint" class="field-hint">Arahkan kamera ke QR kartu member, atau tempel isi kodenya.</p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="login-qr-submit">
+            <span class="btn-label">Masuk dengan QR</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-block" id="login-scan-btn">
+            <svg class="icon" aria-hidden="true"><use href="#i-camera"></use></svg>
+            <span>Scan QR dengan kamera</span>
+          </button>
+        </form>
+
+        <p class="login-help">Lupa password? Hubungi front office atau admin gym.</p>
+      </div>
+    </section>
+  </div>
+
+  <div id="app-view" class="app-shell" hidden>
+    <aside class="sidebar" aria-label="Navigasi samping">
+      <div class="sidebar-brand brand">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-logo-px"></use></svg></span>
+        <span class="brand-text"><strong>Gym Management System</strong><small id="sidebar-gym-name">Portal Member</small></span>
+      </div>
+      <nav class="sidebar-nav" aria-label="Menu utama">
+        <a class="nav-link" href="#/home" data-nav="home"><svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span>Home</span></a>
+        <a class="nav-link" href="#/checkin" data-nav="checkin"><svg class="icon" aria-hidden="true"><use href="#i-qr"></use></svg><span>Check-in</span></a>
+        <a class="nav-link" href="#/programs" data-nav="programs"><svg class="icon" aria-hidden="true"><use href="#i-dumbbell"></use></svg><span>Program</span></a>
+        <a class="nav-link" href="#/progress" data-nav="progress"><svg class="icon" aria-hidden="true"><use href="#i-activity"></use></svg><span>Progress</span></a>
+        <a class="nav-link" href="#/packages" data-nav="packages"><svg class="icon" aria-hidden="true"><use href="#i-package"></use></svg><span>Langganan &amp; Paket</span></a>
+        <a class="nav-link" href="#/payments" data-nav="payments"><svg class="icon" aria-hidden="true"><use href="#i-receipt"></use></svg><span>Riwayat Pembayaran</span></a>
+        <a class="nav-link" href="#/videos" data-nav="videos"><svg class="icon" aria-hidden="true"><use href="#i-play"></use></svg><span>Video</span></a>
+        <a class="nav-link" href="#/notifications" data-nav="notifications"><svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg><span>Notifikasi</span></a>
+        <a class="nav-link" href="#/profile" data-nav="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg><span>Akun</span></a>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="sidebar-user">
+          <img id="sidebar-avatar" class="avatar" alt="" hidden>
+          <span class="avatar avatar-fallback" id="sidebar-avatar-fallback" aria-hidden="true">M</span>
+          <div class="sidebar-user-text">
+            <strong id="sidebar-user-name">Member</strong>
+            <small id="sidebar-user-code">-</small>
+          </div>
+        </div>
+        <button type="button" class="btn btn-ghost btn-block" id="sidebar-logout">
+          <svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg>
+          <span>Keluar Akun</span>
+        </button>
+      </div>
+    </aside>
+
+    <header class="mobile-top">
+      <a class="brand brand-sm" href="#/home" aria-label="Gym Management System Beranda">
+        <span class="brand-mark" aria-hidden="true"><svg class="icon" aria-hidden="true"><use href="#i-logo-px"></use></svg></span>
+        <span class="brand-text"><strong>Gym Management System</strong><small id="mobile-gym-name">Portal Member</small></span>
+      </a>
+      <div class="mobile-actions">
+        <a class="icon-btn mobile-bell" href="#/notifications" aria-label="Notifikasi">
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg>
+          <span id="mobile-notif-dot" class="notif-dot" hidden></span>
+        </a>
+        <button type="button" class="icon-btn" id="mobile-menu-btn" data-action="open-mobile-menu" aria-label="Semua menu">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <header class="topbar" aria-label="Bilah atas">
+      <form class="topbar-search" id="global-search-form" role="search">
+        <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+        <input id="global-search" type="search" placeholder="Search…" aria-label="Cari di portal">
+      </form>
+      <div class="topbar-actions">
+        <a class="icon-btn topbar-bell" href="#/notifications" aria-label="Notifikasi">
+          <svg class="icon" aria-hidden="true"><use href="#i-bell"></use></svg>
+          <span id="topbar-notif-dot" class="notif-dot" hidden></span>
+        </a>
+        <a class="topbar-user" href="#/profile">
+          <img id="topbar-avatar" class="avatar avatar-sm" alt="" hidden>
+          <span class="avatar avatar-sm avatar-fallback" id="topbar-avatar-fallback" aria-hidden="true">M</span>
+          <span id="topbar-user-name" class="topbar-user-name">Member</span>
+        </a>
+      </div>
+    </header>
+
+    <main id="main" class="main" tabindex="-1">
+      <div id="page" class="page"></div>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Navigasi bawah">
+      <a class="bottom-link" href="#/home" data-nav="home"><svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg><span>Home</span></a>
+      <a class="bottom-link" href="#/checkin" data-nav="checkin"><svg class="icon" aria-hidden="true"><use href="#i-qr"></use></svg><span>Check-in</span></a>
+      <a class="bottom-link" href="#/programs" data-nav="programs"><svg class="icon" aria-hidden="true"><use href="#i-dumbbell"></use></svg><span>Program</span></a>
+      <a class="bottom-link" href="#/progress" data-nav="progress"><svg class="icon" aria-hidden="true"><use href="#i-activity"></use></svg><span>Progress</span></a>
+      <a class="bottom-link" href="#/profile" data-nav="profile"><svg class="icon" aria-hidden="true"><use href="#i-user"></use></svg><span>Akun</span></a>
+    </nav>
+  </div>
+
+  <dialog id="modal" class="modal" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <header class="modal-head">
+        <h2 id="modal-title"></h2>
+        <button type="button" class="icon-btn" id="modal-close" aria-label="Tutup dialog">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </dialog>
+
+  <div id="toast-region" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+</body>
+</html>

@@ -1,0 +1,7 @@
+CIPTAFIT.apk
+**/*.exe
+.git
+.gitignore
+.env
+.DS_Store
+Thumbs.db
