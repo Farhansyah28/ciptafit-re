@@ -1,10 +1,10 @@
-const CACHE_NAME = 'gms-shell-v18';
+const CACHE_NAME = 'gms-shell-v21';
 const SHELL_ASSETS = [
   '/',
-  '/styles.css?v=18',
-  '/app.js?v=18',
+  '/styles.css?v=21',
+  '/app.js?v=21',
   '/vendor/qrcode.js',
-  '/vendor/jsqr.js?v=18',
+  '/vendor/jsqr.js?v=21',
   '/manifest.webmanifest',
   '/icons/icon-192.png',
   '/icons/icon-512.png',

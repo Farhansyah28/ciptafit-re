@@ -943,6 +943,8 @@
   function setLoginTab(tab) {
     state.loginTab = tab === 'qr' ? 'qr' : 'password';
     const isQR = state.loginTab === 'qr';
+    const tabList = $('.tabs');
+    if (tabList) tabList.classList.toggle('is-qr', isQR);
     $$('[data-login-tab]').forEach((btn) => {
       const active = btn.dataset.loginTab === state.loginTab;
       btn.classList.toggle('is-active', active);
@@ -1521,7 +1523,7 @@
             <h2>Aktivitas Check-in</h2>
             <p id="activity-chart-sub" class="muted small">${esc(activityPeriodSummary(checkins, range))}</p>
           </div>
-          <div class="chart-tabs" role="tablist" aria-label="Rentang waktu grafik">
+          <div class="chart-tabs" data-active-idx="${range === 'year' ? 2 : range === 'month' ? 1 : 0}" role="tablist" aria-label="Rentang waktu grafik">
             <button type="button" class="chart-tab${range === 'week' ? ' is-active' : ''}" data-action="chart-range" data-range="week">7 Hari</button>
             <button type="button" class="chart-tab${range === 'month' ? ' is-active' : ''}" data-action="chart-range" data-range="month">4 Minggu</button>
             <button type="button" class="chart-tab${range === 'year' ? ' is-active' : ''}" data-action="chart-range" data-range="year">6 Bulan</button>
@@ -2590,6 +2592,12 @@
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     });
+    ['.sidebar-nav', '.bottom-nav'].forEach((sel) => {
+      const nav = $(sel);
+      if (!nav) return;
+      const idx = $$('[data-nav]', nav).findIndex((el) => el.dataset.nav === route);
+      nav.dataset.activeIdx = String(idx);
+    });
     const base = state.settings.name || 'Gym Management System';
     const title = ROUTE_TITLES[route] || 'Portal Member';
     document.title = `${title} - ${base}`;
@@ -2650,6 +2658,8 @@
         case 'chart-range': {
           const next = btn.dataset.range || 'week';
           state.chartRange = next;
+          const tabs = $('.chart-tabs', page);
+          if (tabs) tabs.dataset.activeIdx = String(next === 'year' ? 2 : next === 'month' ? 1 : 0);
           $$('.chart-tab', page).forEach((t) => t.classList.toggle('is-active', t.dataset.range === next));
           const body = $('#activity-chart-body');
           if (body) body.innerHTML = renderActivityChartSvg(cache.checkins || [], next);
